@@ -31,7 +31,9 @@ Hosts changes affect a system file. Review each preview carefully and approve an
 
 ## Build and run
 
-The project does not yet provide release installers validated across all four target platforms. To run from source, install Go 1.23 or later and the platform toolchain required by Fyne desktop builds, including a C compiler.
+GitHub Actions runs the test suite and builds executable binaries for macOS Intel, macOS Apple Silicon, and Windows x64. Push a `v*` version tag to create a GitHub Release automatically. Current assets are unsigned executables, not installers; Windows ARM64 is not included in automated releases yet. See the [build and release guide](docs/build.md) for details.
+
+To run from source, install Go 1.23 or later and the platform toolchain required by Fyne desktop builds, including a C compiler.
 
 ```sh
 go run .

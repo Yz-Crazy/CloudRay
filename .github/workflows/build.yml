@@ -1,0 +1,118 @@
+# 文件职责：在持续集成中测试并构建目标平台可执行文件，版本标签触发发布。
+name: Build and release
+
+# 推送主分支、版本标签、Pull Request 或手动触发时运行。
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # 先在 Linux runner 安装 Fyne 所需头文件，再运行静态检查和测试。
+  test:
+    name: Test and vet
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install Fyne desktop build dependencies
+        run: sudo apt-get update && sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev
+
+      - name: Run vet
+        run: go vet ./...
+
+      - name: Run tests
+        run: go test ./...
+
+  # 使用目标操作系统和架构对应的原生 runner，避免依赖未经验证的交叉编译。
+  build:
+    name: Build ${{ matrix.label }}
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: macOS Intel
+            os: macos-15-intel
+            goos: darwin
+            goarch: amd64
+            filename: CloudRay-darwin-amd64
+          - label: macOS Apple Silicon
+            os: macos-15
+            goos: darwin
+            goarch: arm64
+            filename: CloudRay-darwin-arm64
+          - label: Windows x64
+            os: windows-2025
+            goos: windows
+            goarch: amd64
+            filename: CloudRay-windows-amd64.exe
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install Windows C compiler
+        if: matrix.goos == 'windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc
+
+      - name: Build executable
+        shell: bash
+        env:
+          CGO_ENABLED: '1'
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          mkdir -p dist
+          go build -trimpath -o "dist/${{ matrix.filename }}" .
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudray-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/${{ matrix.filename }}
+          if-no-files-found: error
+          retention-days: 14
+
+  # 仅版本标签在所有平台构建成功后创建 GitHub Release。
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download platform builds
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
