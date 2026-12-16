@@ -31,7 +31,7 @@ Hosts changes affect a system file. Review each preview carefully and approve an
 
 ## Build and run
 
-GitHub Actions runs the test suite and builds executable binaries for macOS Intel, macOS Apple Silicon, and Windows x64. Push a `v*` version tag to create a GitHub Release automatically. Current assets are unsigned executables, not installers; Windows ARM64 is not included in automated releases yet. See the [build and release guide](docs/build.md) for details.
+GitHub Actions runs the test suite and builds executables for macOS Intel and Windows x64. Push a `v*` version tag to create a GitHub Release. The Apple Silicon executable is built in a separate workflow and added to the same release. macOS binaries are unsigned and not notarized, and Windows ARM64 builds are pending verification. See the [build and release guide](docs/build.md) for details.
 
 To run from source, install Go 1.23 or later and the platform toolchain required by Fyne desktop builds, including a C compiler.
 
