@@ -2,6 +2,7 @@
 package main
 
 import (
+	_ "embed"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -14,6 +15,11 @@ import (
 	"fyne.io/fyne/v2"
 	fyneapp "fyne.io/fyne/v2/app"
 )
+
+// appIcon 将打包用的同一张图标嵌入程序，启动时无需依赖工作目录。
+//
+//go:embed assets/icon.png
+var appIcon []byte
 
 // main 是 CloudRay 桌面应用的启动入口。
 func main() {
@@ -60,6 +66,7 @@ func main() {
 	}
 
 	application := fyneapp.NewWithID("io.cloudray.desktop")
+	application.SetIcon(fyne.NewStaticResource("icon.png", appIcon))
 	window := application.NewWindow("CloudRay")
 	window.Resize(fyne.NewSize(960, 640))
 	content, cancel := ui.NewHome(service, hostsManager, appConfigDir, window)

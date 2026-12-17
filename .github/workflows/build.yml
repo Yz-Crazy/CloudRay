@@ -1,4 +1,4 @@
-# 文件职责：在持续集成中测试并构建目标平台可执行文件，版本标签触发发布。
+# 文件职责：测试并打包 macOS 应用和 Windows 桌面程序，版本标签触发发布。
 name: Build and release
 
 # 推送主分支、版本标签、Pull Request 或手动触发时运行。
@@ -48,14 +48,16 @@ jobs:
             os: macos-15-intel
             goos: darwin
             goarch: amd64
-            filename: CloudRay-darwin-amd64
+            suffix: macos-amd64.zip
           - label: Windows x64
             os: windows-2025
             goos: windows
             goarch: amd64
-            filename: CloudRay-windows-amd64.exe
+            suffix: windows-amd64.exe
 
     runs-on: ${{ matrix.os }}
+    env:
+      BUILD_TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v6
@@ -66,29 +68,42 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      - name: Install Windows C compiler
+      - name: Package macOS app
+        if: matrix.goos == 'darwin'
+        shell: bash
+        run: bash scripts/build/package-macos.sh amd64 "$BUILD_TAG"
+
+      - name: Install Windows build tools
         if: matrix.goos == 'windows'
         uses: msys2/setup-msys2@v2.31.0
         with:
           msystem: UCRT64
+          path-type: inherit
           update: true
-          install: mingw-w64-ucrt-x86_64-gcc
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-binutils
 
-      - name: Build executable
-        shell: bash
+      # 使用 UCRT64 工具链将图标编入 EXE，并指定 GUI 子系统以免启动时弹出控制台。
+      - name: Build Windows desktop executable
+        if: matrix.goos == 'windows'
+        shell: msys2 {0}
         env:
           CGO_ENABLED: '1'
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
         run: |
+          set -euo pipefail
           mkdir -p dist
-          go build -trimpath -o "dist/${{ matrix.filename }}" .
+          printf '1 ICON "assets/icon.ico"\n' > dist/CloudRay.rc
+          windres -i dist/CloudRay.rc -O coff -o icon_windows_amd64.syso
+          exe="dist/CloudRay-${BUILD_TAG}-windows-amd64.exe"
+          go build -trimpath -ldflags='-H=windowsgui' -o "$exe" .
+          objdump -p -h "$exe" > dist/headers.txt
+          grep -F '(Windows GUI)' dist/headers.txt
+          grep -F '.rsrc' dist/headers.txt
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v6
         with:
           name: cloudray-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: dist/${{ matrix.filename }}
+          path: dist/CloudRay-${{ env.BUILD_TAG }}-${{ matrix.suffix }}
           if-no-files-found: error
           retention-days: 14
 

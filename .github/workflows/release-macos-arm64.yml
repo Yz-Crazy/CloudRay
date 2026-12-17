@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  # 使用 Intel Mac 上的 macOS SDK 和 Clang 生成 ARM64 可执行文件。
+  # 使用 Intel Mac 上的 macOS SDK 和 Clang 生成 ARM64 应用包。
   build:
     name: Build macOS ARM64
     runs-on: macos-15-intel
@@ -30,26 +30,23 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      - name: Cross-compile ARM64 executable
+      - name: Package Apple Silicon app
         shell: bash
-        run: |
-          mkdir -p dist
-          sdk_path=$(xcrun --sdk macosx --show-sdk-path)
-          SDKROOT="$sdk_path" CC=clang CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 \
-            go build -trimpath -o dist/CloudRay-darwin-arm64 .
-          lipo dist/CloudRay-darwin-arm64 -verify_arch arm64
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: bash scripts/build/package-macos.sh arm64 "$RELEASE_TAG"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v6
         with:
           name: cloudray-darwin-arm64
-          path: dist/CloudRay-darwin-arm64
+          path: dist/CloudRay-${{ inputs.tag }}-macos-arm64.zip
           if-no-files-found: error
           retention-days: 14
 
   # 只在上传阶段授予写权限，并保留已有的同名附件。
   publish:
-    name: Attach executable to release
+    name: Attach app archive to release
     needs: build
     runs-on: ubuntu-24.04
     permissions:
@@ -66,4 +63,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
-        run: gh release upload --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" release-assets/CloudRay-darwin-arm64
+        run: gh release upload --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" "release-assets/CloudRay-${RELEASE_TAG}-macos-arm64.zip"

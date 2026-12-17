@@ -31,26 +31,18 @@ Hosts changes affect a system file. Review each preview carefully and approve an
 
 ## Build and run
 
-GitHub Actions runs the test suite and builds executables for macOS Intel and Windows x64. Push a `v*` version tag to create a GitHub Release. The Apple Silicon executable is built in a separate workflow and added to the same release. macOS binaries are unsigned and not notarized, and Windows ARM64 builds are pending verification. See the [build and release guide](docs/build.md) for details.
+Choose the matching download from [GitHub Releases](https://github.com/Yz-Crazy/CloudRay/releases).
+
+- **macOS** — Choose the file ending in `macos-amd64.zip` for Intel or `macos-arm64.zip` for Apple Silicon. Unzip it, drag `CloudRay.app` to Applications, then double-click to launch. macOS may block the first launch because the app lacks Developer ID signing and notarization.
+- **Windows x64** — Download the file ending in `windows-amd64.exe` and double-click it. The release executable includes the app icon and starts without a console window.
+
+A separate workflow adds the Apple Silicon archive to the release. Windows ARM64 builds are pending verification. See the [build and release guide](docs/build.md) for details.
 
 To run from source, install Go 1.23 or later and the platform toolchain required by Fyne desktop builds, including a C compiler.
 
 ```sh
+# 在仓库根目录直接启动开发版。Run the development build from the repository root.
 go run .
-```
-
-Example: build natively on Windows with PowerShell and GCC available:
-
-```powershell
-$env:CGO_ENABLED = "1"
-New-Item -ItemType Directory -Force dist | Out-Null
-go build -o dist\cloudray.exe .
-```
-
-Run the executable:
-
-```powershell
-.\dist\cloudray.exe
 ```
 
 ## Data and privacy

@@ -31,26 +31,18 @@ Hosts 修改涉及系统文件。请仔细检查预览；如系统请求管理�
 
 ## 构建与运行
 
-GitHub Actions 自动测试，并构建 macOS Intel 和 Windows x64 版本。推送 `v*` 版本标签后，工作流创建 GitHub Release。Apple Silicon 版本通过独立工作流构建，再补到同一个 Release。发布附件为可执行文件，macOS 产物尚未签名和公证，Windows ARM64 构建仍待验证。详见[构建与发布指南](docs/build.md)。
+在 [GitHub Releases](https://github.com/Yz-Crazy/CloudRay/releases) 中按平台选择附件。
 
-也可从源码运行，需安装 Go 1.23 或更高版本，以及 Fyne 桌面构建所需的平台工具链（包括 C 编译器）：
+- **macOS**：Intel 选择 `macos-amd64.zip` 结尾的文件，Apple Silicon 选择 `macos-arm64.zip`。解压后将 `CloudRay.app` 拖到“应用程序”，双击启动。应用未经 Developer ID 签名和公证，系统可能阻止首次打开。
+- **Windows x64**：下载以 `windows-amd64.exe` 结尾的文件，双击启动。发布版内嵌图标，启动时不打开控制台。
+
+Apple Silicon 附件由独立工作流补发，Windows ARM64 构建仍待验证。详见[构建与发布指南](docs/build.md)。
+
+也可从源码运行，需安装 Go 1.23 或更高版本，以及 Fyne 桌面构建所需的平台工具链（包括 C 编译器）。
 
 ```sh
+# 在仓库根目录直接启动开发版。
 go run .
-```
-
-Windows PowerShell 本机编译示例（需可用的 GCC）：
-
-```powershell
-$env:CGO_ENABLED = "1"
-New-Item -ItemType Directory -Force dist | Out-Null
-go build -o dist\cloudray.exe .
-```
-
-编译完成后运行：
-
-```powershell
-.\dist\cloudray.exe
 ```
 
 ## 数据与隐私
