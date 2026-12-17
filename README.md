@@ -38,7 +38,45 @@ Hosts 修改涉及系统文件。请仔细检查预览；如系统请求管理�
 
 Apple Silicon 附件由独立工作流补发，Windows ARM64 构建仍待验证。详见[构建与发布指南](docs/build.md)。
 
-也可从源码运行，需安装 Go 1.23 或更高版本，以及 Fyne 桌面构建所需的平台工具链（包括 C 编译器）。
+## 从源码打包
+
+下载并解压 GitHub Release 中的 **Source code (zip)**，或克隆仓库。安装 Go 1.23 或更高版本，在包含 `go.mod` 的目录打开终端。首次构建需要联网下载依赖。本地打包无需创建 Git 标签或运行 GitHub Actions。
+
+### macOS
+
+安装 Xcode 命令行工具（未安装时运行 `xcode-select --install`）。在“关于本机”中查看芯片或处理器，按机型选择一条命令。
+
+```sh
+# Apple Silicon（M 系列芯片）
+bash scripts/build/package-macos.sh arm64
+
+# Intel 处理器
+bash scripts/build/package-macos.sh amd64
+```
+
+在 `dist/` 中解压对应的 `CloudRay-dev-macos-arm64.zip` 或 `CloudRay-dev-macos-amd64.zip`，双击 `CloudRay.app` 启动。`v1.0.1` 及更早版本的源码不含此脚本。
+
+### Windows x64
+
+安装 Go 和 MSYS2。首次打包前，打开 **MSYS2 UCRT64** 终端安装构建工具。
+
+```sh
+# 首次打包时安装 GCC 和图标资源编译工具。
+pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-binutils
+```
+
+双击 `scripts\build\package-windows.bat`，或在源码根目录打开 **命令提示符（CMD）** 执行以下命令。
+
+```bat
+rem 打包带图标的 Windows x64 桌面程序。
+scripts\build\package-windows.bat
+```
+
+完成后双击 `dist\CloudRay-dev-windows-amd64.exe` 启动。如果 MSYS2 安装在自定义目录，请将其 `ucrt64\bin` 加入 Windows 的 `PATH`，再重新打开终端。
+
+### 直接运行源码
+
+装好对应平台的工具链后，也可以跳过打包，直接启动开发版。
 
 ```sh
 # 在仓库根目录直接启动开发版。

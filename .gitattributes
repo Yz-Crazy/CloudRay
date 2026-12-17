@@ -1,0 +1,2 @@
+# Windows 批处理文件检出时统一使用 CMD 的 CRLF 换行。
+scripts/build/*.bat text eol=crlf

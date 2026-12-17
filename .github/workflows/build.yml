@@ -82,19 +82,17 @@ jobs:
           update: true
           install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-binutils
 
-      # 使用 UCRT64 工具链将图标编入 EXE，并指定 GUI 子系统以免启动时弹出控制台。
+      # 复用本地批处理，保留 UCRT64 的 PATH，并让 cmd.exe 原样接收参数。
       - name: Build Windows desktop executable
         if: matrix.goos == 'windows'
         shell: msys2 {0}
-        env:
-          CGO_ENABLED: '1'
         run: |
           set -euo pipefail
-          mkdir -p dist
-          printf '1 ICON "assets/icon.ico"\n' > dist/CloudRay.rc
-          windres -i dist/CloudRay.rc -O coff -o icon_windows_amd64.syso
+          MSYS2_ARG_CONV_EXCL='*' cmd.exe /d /c 'scripts\build\package-windows.bat'
           exe="dist/CloudRay-${BUILD_TAG}-windows-amd64.exe"
-          go build -trimpath -ldflags='-H=windowsgui' -o "$exe" .
+          if [[ "$BUILD_TAG" != dev ]]; then
+            mv dist/CloudRay-dev-windows-amd64.exe "$exe"
+          fi
           objdump -p -h "$exe" > dist/headers.txt
           grep -F '(Windows GUI)' dist/headers.txt
           grep -F '.rsrc' dist/headers.txt

@@ -38,7 +38,45 @@ Choose the matching download from [GitHub Releases](https://github.com/Yz-Crazy/
 
 A separate workflow adds the Apple Silicon archive to the release. Windows ARM64 builds are pending verification. See the [build and release guide](docs/build.md) for details.
 
-To run from source, install Go 1.23 or later and the platform toolchain required by Fyne desktop builds, including a C compiler.
+## Build from source
+
+Download and extract **Source code (zip)** from a GitHub release, or clone the repository. Install Go 1.23 or later and open a terminal in the directory containing `go.mod`. The first build needs internet access to download dependencies. Local builds require no Git tags or GitHub Actions runs.
+
+### macOS
+
+Install the Xcode Command Line Tools with `xcode-select --install` if needed. Check the chip or processor in **About This Mac** and run the matching command.
+
+```sh
+# Apple Silicon（M 系列芯片 / M-series chips）
+bash scripts/build/package-macos.sh arm64
+
+# Intel 处理器 / Intel processors
+bash scripts/build/package-macos.sh amd64
+```
+
+Extract `CloudRay-dev-macos-arm64.zip` or `CloudRay-dev-macos-amd64.zip` in `dist/` and double-click `CloudRay.app`. Source archives for `v1.0.1` and earlier do not include this script.
+
+### Windows x64
+
+Install Go and MSYS2. Before the first build, open the **MSYS2 UCRT64** terminal and install the build tools.
+
+```sh
+# 首次安装构建工具。Install GCC and Binutils once.
+pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-binutils
+```
+
+Double-click `scripts\build\package-windows.bat` or run the following command in **Command Prompt (CMD)** from the source root.
+
+```bat
+rem 打包桌面程序。Build the Windows x64 app with its icon.
+scripts\build\package-windows.bat
+```
+
+Double-click `dist\CloudRay-dev-windows-amd64.exe` to launch the app. If you installed MSYS2 in a custom directory, add its `ucrt64\bin` directory to your Windows `PATH` and reopen the terminal.
+
+### Run from source
+
+Once the platform tools are installed, you can launch the development build without packaging it.
 
 ```sh
 # 在仓库根目录直接启动开发版。Run the development build from the repository root.

@@ -45,19 +45,14 @@ bash scripts/build/package-macos.sh amd64
 bash scripts/build/package-macos.sh arm64
 ```
 
-Windows x64 使用 MSYS2 UCRT64 的 GCC 和 Binutils。在已能调用 Go、`gcc` 和 `windres` 的 UCRT64 终端中，从仓库根目录执行以下命令。Go 自动链接根目录下匹配目标平台的 `.syso` 资源，`windowsgui` 让应用启动时不打开控制台。
+Windows x64 的本地构建和 CI 共用 `scripts\build\package-windows.bat`。按 [README 的 Windows x64 说明](../README.md#windows-x64) 安装 Go、MSYS2 UCRT64 的 GCC 和 Binutils。双击批处理文件，或在源码根目录的 CMD 中执行以下命令。
 
-```sh
-# 生成图标资源并编译 Windows x64 桌面程序，结束时清理临时资源。
-(
-  set -e
-  mkdir -p dist
-  printf '1 ICON "assets/icon.ico"\n' > dist/CloudRay.rc
-  windres -i dist/CloudRay.rc -O coff -o icon_windows_amd64.syso
-  trap 'rm -f icon_windows_amd64.syso' EXIT
-  CGO_ENABLED=1 go build -trimpath -ldflags='-H=windowsgui' -o dist/CloudRay-dev-windows-amd64.exe .
-)
+```bat
+rem 将 Windows x64 程序输出到 dist 目录。
+scripts\build\package-windows.bat
 ```
+
+脚本调用 `windres` 嵌入图标，以 `windowsgui` 模式生成 `dist\CloudRay-dev-windows-amd64.exe`。如果源码根目录已有 `icon_windows_amd64.syso`，脚本会停止以免覆盖。标签构建时 CI 会将文件名中的 `dev` 替换为版本标签。
 
 ## 本机验证
 
